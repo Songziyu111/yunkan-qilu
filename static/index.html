@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>云瞰齐鲁 · 概率遮挡下无人机贝叶斯序贯布站</title>
+  <meta name="theme-color" content="#f1f3f1" />
+  <meta name="description" content="城区概率遮挡下协同移动车辆无人机交会定位的贝叶斯序贯观测设计——Flask 服务端计算 + 济南三片区可视化" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300af5c'/%3E%3Cpath d='M8 21l5-9 4 6 3-4 4 7z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div class="logo">云</div>
+      <div><b>云瞰齐鲁</b><span>低空目标 · 概率遮挡 · 序贯布站</span></div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="top-right">
+      <div class="status"><span class="dot" id="dot"></span><span id="statusText">连接服务…</span></div>
+      <span id="sceneMeta"></span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid-main">
+      <section class="card map-card">
+        <div class="map-head">
+          <span class="title">片区态势与后验定位</span>
+          <span class="pill" id="pillMode">序贯两步</span>
+          <span class="pill blue" id="pillTruth">真值 —</span>
+          <span class="pill green" id="pillErr">误差 —</span>
+          <div class="map-actions">
+            <button class="btn" id="btnCompare">三方案对比</button>
+            <button class="btn primary" id="btnSeq">运行序贯两步</button>
+          </div>
+        </div>
+        <div class="map-box">
+          <canvas id="map"></canvas>
+          <div class="loading" id="loading"><div class="spinner"></div></div>
+          <div class="map-legend">
+            <div><span class="sw" style="background:linear-gradient(90deg,#cbeadd,#00af5c,#d9a13b)"></span>后验概率</div>
+            <div><span class="sw" style="background:rgba(74,125,181,.45)"></span>先验（引导）</div>
+            <div><span class="sw" style="background:#1b3a5c"></span>观测车 A / <span class="sw" style="background:#008f4c"></span>B</div>
+            <div><span class="sw" style="background:#d94f4f"></span>无人机真值</div>
+          </div>
+          <div class="map-scale">500 m</div>
+          <div class="map-tip" id="tip" hidden></div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="card">
+          <h3><span class="t">仿真参数<span class="sub">服务端重算</span></span><span class="r" id="paramState">未修改</span></h3>
+          <div class="field"><label>遮挡强度 β</label><input type="range" id="pBeta" min="0" max="2" step="0.1" value="1" /><span class="val" id="vBeta">1.0</span></div>
+          <div class="field"><label>云台误差</label><input type="range" id="pGimbal" min="0.1" max="2" step="0.1" value="0.6" /><span class="val" id="vGimbal">0.6°</span></div>
+          <div class="field"><label>无人机漂移</label><input type="range" id="pDrift" min="0" max="40" step="1" value="12" /><span class="val" id="vDrift">12m</span></div>
+          <div class="field"><label>时间预算</label><input type="range" id="pBudget" min="45" max="180" step="5" value="120" /><span class="val" id="vBudget">120s</span></div>
+          <div class="field"><label>无人机高度</label><input type="range" id="pH" min="60" max="200" step="5" value="120" /><span class="val" id="vH">120m</span></div>
+          <div class="field"><label>随机种子</label><input type="range" id="pSeed" min="1" max="9999" step="1" value="2024" /><span class="val" id="vSeed">2024</span></div>
+          <div class="btns">
+            <button class="btn wide primary" id="btnRun">按当前参数重新计算</button>
+            <button class="btn" id="btnGeo">几何布站</button>
+            <button class="btn" id="btnOne">一次性互信息</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="t">本算例指标</span><span class="r" id="runtime">—</span></h3>
+          <div class="kpis">
+            <div class="kpi"><div class="l">定位误差（峰值）</div><div class="v g" id="kErr">—<small>m</small></div><div class="f" id="kErrSub">RMSE —</div></div>
+            <div class="kpi"><div class="l">后验熵</div><div class="v" id="kH">—<small>nats</small></div><div class="f" id="kHSub">先验 —</div></div>
+            <div class="kpi"><div class="l">信息增益</div><div class="v" id="kGain">—<small>nats</small></div><div class="f">H₀ − H<sub>f</sub></div></div>
+            <div class="kpi"><div class="l">检测次数</div><div class="v" id="kDet">—<small>/4</small></div><div class="f" id="kDetSub">—</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="t">推演日志</span></h3>
+          <div class="log" id="log"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="grid-3 charts-4">
+      <section class="card">
+        <h3><span class="t">候选站互信息<span class="sub">期望信息增益 / nats</span></span><span class="r">前 8 名</span></h3>
+        <div id="chartEig" class="chart"></div>
+      </section>
+      <section class="card">
+        <h3><span class="t">三方案对比<span class="sub">同一算例</span></span><span class="r" id="cmpLabel">未对比</span></h3>
+        <div id="chartCompare" class="chart" style="height:150px"></div>
+        <div id="cmpTable" style="margin-top:6px"></div>
+      </section>
+      <section class="card">
+        <h3><span class="t">熵的传递</span></h3>
+        <div id="chartEntropy" class="chart"></div>
+      </section>
+      <section class="card">
+        <h3><span class="t">视线遮挡剖面<span class="sub">A 车 → 无人机</span></span><span class="r" id="pvLabel">—</span></h3>
+        <div id="chartProfile" class="chart"></div>
+      </section>
+    </div>
+
+    <div class="foot">
+      数据说明：三个片区由济南公开特征标定生成，非测绘数据；全部结果由服务器端 Python 引擎实时计算（概率遮挡 → 贝叶斯后验 → 互信息布站）。
+    </div>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script src="/static/map.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
