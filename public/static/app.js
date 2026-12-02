@@ -110,7 +110,7 @@
   }
 
   async function loadScene(id) {
-    const d = await api('/api/scene/' + id);
+    const d = await api('/api/scene?id=' + encodeURIComponent(id));
     state.scene = d.scene;
     map.setScene(state.scene);
     $('sceneMeta').textContent = `${state.scene.buildings.length} 栋建筑 · ${state.scene.stations.length} 个候选观测站`;

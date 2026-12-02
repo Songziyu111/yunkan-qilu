@@ -69,13 +69,17 @@ gunicorn app:app --bind 0.0.0.0:8000 --workers 1 --threads 4 --timeout 120
 
 ## 部署
 
-见 [DEPLOY.md](DEPLOY.md)：Render 免费层，`render.yaml` 已配置好，连接仓库即可一键部署。
+### Vercel（推荐，已适配）
 
-也可以用脚本半自动部署（需要 Render API Key，可选 GitHub Token）：
+1. Vercel → **Add New Project** → 选择仓库
+2. Framework Preset 选 **Other**，Build Command 与 Output Directory 留空
+3. **Deploy**
 
-```bash
-RENDER_API_KEY=rnd_xxx GH_TOKEN=ghp_xxx python3 tools/deploy_render.py
-```
+`.python-version` 为 `3.12`，`vercel.json` 已把 `app.py` / `engine/` / `data/` 一起打包进函数。
+
+### Render（备选，需绑卡）
+
+见 [DEPLOY.md](DEPLOY.md)。
 
 ## 目录
 
@@ -84,7 +88,9 @@ yunkan-web/
 ├── app.py               Flask 路由与响应编码
 ├── engine/              计算引擎（numpy，无其它依赖）
 ├── data/scenes.json     三片区场景（713/551/708 栋建筑）
-├── static/              单页前端（index.html / app.js / map.js / style.css / echarts）
+├── public/              静态前端（index.html + static/：app.js / map.js / style.css / echarts）
+├── api/                 Vercel Python 入口（health / scenes / scene / simulate / compare / field / benchmark）
+├── vercel.json          Vercel 函数配置（打包 app.py / engine / data）
 ├── requirements.txt     flask + numpy + gunicorn
 ├── render.yaml          Render Blueprint
 └── docs/                截图

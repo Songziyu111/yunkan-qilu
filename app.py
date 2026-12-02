@@ -12,7 +12,8 @@ from flask import Flask, jsonify, request, send_from_directory
 from engine import bayes, occl, prep as P, sim
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-STATIC = os.path.join(ROOT, "static")
+PUBLIC = os.path.join(ROOT, "public")
+STATIC = os.path.join(PUBLIC, "static")
 
 app = Flask(__name__, static_folder=STATIC, static_url_path="/static")
 app.json.ensure_ascii = False
@@ -68,7 +69,7 @@ def pack_trial(r, prep, with_grids=True):
 
 @app.get("/")
 def index():
-    return send_from_directory(STATIC, "index.html")
+    return send_from_directory(PUBLIC, "index.html")
 
 
 @app.get("/api/health")
@@ -90,8 +91,9 @@ def scenes():
     return jsonify({"ok": True, "scenes": out})
 
 
-@app.get("/api/scene/<sid>")
-def scene(sid):
+@app.get("/api/scene")
+def scene():
+    sid = request.args.get("id", "oldtown")
     try:
         sc = P.get_scene(sid)
     except KeyError:

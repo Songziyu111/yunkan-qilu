@@ -1,4 +1,29 @@
-# 部署到 Render（免费层）
+# 部署指南
+
+## Vercel（当前使用）
+
+仓库已按 Vercel 的「静态文件 + Python Serverless Functions」结构组织：
+
+```
+public/index.html           → https://你的域名/
+public/static/**            → https://你的域名/static/**
+api/health.py               → https://你的域名/api/health
+api/scenes.py  api/scene.py → /api/scenes  /api/scene?id=...
+api/simulate.py …           → /api/simulate /api/compare /api/field /api/benchmark
+.python-version = 3.12      → Vercel 的 Python 运行时
+vercel.json                 → 把 app.py / engine/ / data/ 一起打包进函数
+```
+
+步骤：Vercel → **Add New Project** → 选择 `yunkan-qilu` 仓库 → Framework Preset 选 **Other**
+→ Build Command 留空、Output Directory 留空 → **Deploy**。
+首次构建约 1–2 分钟（安装 numpy）。
+
+> 注意：函数冷启动约 1–3 秒；`/api/benchmark` 计算较重，已限制 n ≤ 12。
+> 若报 `No interpreter found`，确认 `.python-version` 文件内容是 `3.12`（Vercel 仅支持 3.12/3.13/3.14）。
+
+---
+
+# 附：部署到 Render（免费层，需绑定银行卡）
 
 目标：得到一个 `https://xxxx.onrender.com` 的公网地址，别人点开即用，不需要你的电脑开机。
 

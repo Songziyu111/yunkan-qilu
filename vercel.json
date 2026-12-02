@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/*.py": {
+      "includeFiles": "{app.py,engine/**,data/**}",
+      "maxDuration": 60
+    }
+  }
+}
