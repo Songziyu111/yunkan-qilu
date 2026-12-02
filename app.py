@@ -12,8 +12,8 @@ from flask import Flask, jsonify, request, send_from_directory
 from engine import bayes, occl, prep as P, sim
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-PUBLIC = os.path.join(ROOT, "public")
-STATIC = os.path.join(PUBLIC, "static")
+PUBLIC = ROOT
+STATIC = os.path.join(ROOT, "static")
 
 app = Flask(__name__, static_folder=STATIC, static_url_path="/static")
 app.json.ensure_ascii = False

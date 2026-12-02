@@ -88,7 +88,8 @@ yunkan-web/
 ├── app.py               Flask 路由与响应编码
 ├── engine/              计算引擎（numpy，无其它依赖）
 ├── data/scenes.json     三片区场景（713/551/708 栋建筑）
-├── public/              静态前端（index.html + static/：app.js / map.js / style.css / echarts）
+├── index.html           单页前端入口（根目录静态文件）
+├── static/              前端资源（app.js / map.js / style.css / echarts）
 ├── api/                 Vercel Python 入口（health / scenes / scene / simulate / compare / field / benchmark）
 ├── vercel.json          Vercel 函数配置（打包 app.py / engine / data）
 ├── requirements.txt     flask + numpy + gunicorn

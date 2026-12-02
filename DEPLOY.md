@@ -5,8 +5,8 @@
 仓库已按 Vercel 的「静态文件 + Python Serverless Functions」结构组织：
 
 ```
-public/index.html           → https://你的域名/
-public/static/**            → https://你的域名/static/**
+index.html                  → https://你的域名/
+static/**                   → https://你的域名/static/**
 api/health.py               → https://你的域名/api/health
 api/scenes.py  api/scene.py → /api/scenes  /api/scene?id=...
 api/simulate.py …           → /api/simulate /api/compare /api/field /api/benchmark
